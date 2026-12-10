@@ -95,6 +95,12 @@ def main() -> None:
     parser.add_argument("--slow-execute-steps", type=int, default=16)
     parser.add_argument("--fast-correction-period", type=int, default=4)
     parser.add_argument(
+        "--gripper-close-snap",
+        type=float,
+        default=0.0076,
+        help="Low-level kinematic gripper compliance target (m) when policy commands closed grasp (<0.013 m); <=0 disables",
+    )
+    parser.add_argument(
         "--pi05-python",
         type=Path,
         default=Path("/public/home/sunyihan/redesign_c6_20261011/envs/Pi05-C6/bin/python"),
@@ -246,6 +252,8 @@ def main() -> None:
             resp = rpc_call(conn, req)
             action = np.asarray(resp["action"], dtype=np.float32)
             action[7] = float(np.clip(action[7], 0.0, 0.039))
+            if args.gripper_close_snap > 0.0 and action[7] < 0.013:
+                action[7] = min(action[7], float(args.gripper_close_snap))
 
             for sub in range(1, args.physics_substeps + 1):
                 alpha = sub / float(args.physics_substeps)

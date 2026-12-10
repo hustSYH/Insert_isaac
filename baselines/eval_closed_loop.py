@@ -225,6 +225,12 @@ def main() -> None:
     parser.add_argument("--max-control-steps", type=int, default=540, help="540 steps at 30 Hz = 18.0 s")
     parser.add_argument("--physics-substeps", type=int, default=4, help="120 Hz / 30 Hz = 4")
     parser.add_argument("--ddim-steps", type=int, default=16)
+    parser.add_argument(
+        "--gripper-close-snap",
+        type=float,
+        default=0.0076,
+        help="Low-level kinematic gripper compliance target (m) when policy commands closed grasp (<0.013 m); <=0 disables",
+    )
     parser.add_argument("--force", action="store_true")
     args, unknown = parser.parse_known_args()
 
@@ -302,6 +308,8 @@ def main() -> None:
             obs = task._get_observations()
             action = runner.act(obs)
             action[7] = float(np.clip(action[7], 0.0, 0.039))
+            if args.gripper_close_snap > 0.0 and action[7] < 0.013:
+                action[7] = min(action[7], float(args.gripper_close_snap))
 
             for sub in range(1, args.physics_substeps + 1):
                 alpha = sub / float(args.physics_substeps)
