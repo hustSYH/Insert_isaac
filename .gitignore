@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Large data, checkpoints, and outputs
+datasets/
+runs/
+logs/
+pretrained/
+preview_videos/
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.mp4
+*.avi
+*.tar.gz
+*.zip
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,173 @@
+{
+  "schema": "insert_plug_isaac_scene_v1",
+  "source_reference": "https://github.com/Jaymeeeee/MuJoCo (config/insert_plug.yaml + insert_plug_positions_v2.yaml)",
+  "task_name": "insert_plug",
+  "instruction": "Extract the hex bolt from the orange source holder and insert it into the green target holder.",
+  "physics_hz": 120,
+  "save_frequency": 2,
+  "video_frequency": 6,
+  "step_lim": 900,
+  "episode_seconds": 15.0,
+  "uipc": {
+    "d_hat": 0.0005,
+    "friction_ratio": 2.5,
+    "eps_velocity": 0.1,
+    "ground_height": -0.002,
+    "contact_resistance_gpa": 10.0,
+    "newton_max_iter": 32,
+    "newton_use_adaptive_tol": false
+  },
+  "physx": {
+    "dynamic_friction": 2.5,
+    "static_friction": 2.5
+  },
+  "tactile": {
+    "sensor_type": "gsmini",
+    "resolution": [320, 240],
+    "use_adaptive_grasp": true,
+    "adaptive_grasp_depth_threshold": 27.6
+  },
+  "table": {
+    "center_xy": [0.35, 0.0],
+    "size_xy": [1.30, 1.10],
+    "thickness": 0.04,
+    "surface_z": 0.0
+  },
+  "holder": {
+    "outer_width_m": 0.025,
+    "bottom_thickness_m": 0.005,
+    "wall_height_m": 0.035,
+    "rim_z_m": 0.040,
+    "hole_radius_m": 0.0058,
+    "angular_segments": 24,
+    "density_kg_m3": 100000.0,
+    "source_color": [0.90, 0.45, 0.12],
+    "target_color": [0.18, 0.68, 0.30],
+    "default_source_xy": [0.45, -0.07],
+    "default_target_xy": [0.45, 0.07],
+    "min_separation_m": 0.052
+  },
+  "bolt": {
+    "shaft_radius_m": 0.005,
+    "shaft_length_m": 0.030,
+    "tip_chamfer_height_m": 0.001,
+    "tip_chamfer_radius_m": 0.0045,
+    "head_across_flats_m": 0.024,
+    "head_circumradius_m": 0.013856406211853026,
+    "head_height_m": 0.018,
+    "angular_segments": 24,
+    "density_kg_m3": 20.0,
+    "color": [0.52, 0.58, 0.66],
+    "initial_rim_clearance_m": 0.0007
+  },
+  "v2_ring": {
+    "source_center_xy": [0.45, -0.07],
+    "target_center_xy": [0.45, 0.07],
+    "outer_side_m": 0.11,
+    "ood_side_m": 0.04,
+    "extrap_margin_m": 0.025,
+    "extrap_inner_y_abs_m": 0.015
+  },
+  "dataset_protocol": {
+    "version": "v2_2026_clean_baseline_plus_casvitac_recovery",
+    "baseline_act_rdp": {
+      "train_id_episodes": 100,
+      "recovery_episodes": 0,
+      "enable_rim_contact_correction": false,
+      "source": "insert_plug_positions_v2.yaml (pos0..pos99, 100% clean)"
+    },
+    "casvitac": {
+      "train_id_episodes": 200,
+      "clean_episodes": 130,
+      "recovery_episodes": 70,
+      "recovery_breakdown": {
+        "above_hole_realign": 25,
+        "rim_contact_search": 25,
+        "misaligned_descend_retract_reinsert": {
+          "total": 20,
+          "off_rim_descend": 10,
+          "jammed_edge_descend": 10
+        }
+      }
+    },
+    "shared_eval": {
+      "val_id_episodes": 10,
+      "eval_id_episodes": 30,
+      "eval_ood_interp_episodes": 25,
+      "eval_ood_extrap_episodes": 25
+    }
+  },
+  "recovery": {
+    "episode_seconds": 25.0,
+    "above_hole_realign": {
+      "offset_r_range_m": [0.0035, 0.0080],
+      "hover_z_m": 0.044,
+      "pause_steps": 18,
+      "realign_speed": 0.18
+    },
+    "rim_contact_search": {
+      "offset_r_range_m": [0.0018, 0.0038],
+      "pre_contact_z_m": 0.044,
+      "contact_probe_z_m": 0.0394,
+      "relief_z_m": 0.0425,
+      "probe_speed": 0.12,
+      "pause_steps": 18,
+      "realign_speed": 0.16
+    },
+    "misaligned_descend_retract_reinsert": {
+      "off_rim_descend": {
+        "offset_r_range_m": [0.0210, 0.0250],
+        "descend_z_m": 0.0250,
+        "retract_z_m": 0.0580,
+        "descend_speed": 0.18,
+        "retract_speed": 0.24,
+        "pause_steps": 18,
+        "realign_speed": 0.22,
+        "min_source_clearance_m": 0.035,
+        "min_target_wall_clearance_m": 0.0020
+      },
+      "jammed_edge_descend": {
+        "offset_r_range_m": [0.0040, 0.0075],
+        "descend_z_m": 0.0385,
+        "retract_z_m": 0.0560,
+        "descend_speed": 0.12,
+        "retract_speed": 0.22,
+        "pause_steps": 20,
+        "realign_speed": 0.20
+      }
+    }
+  },
+  "cameras": {
+    "head": {
+      "eye": [0.90, 0.0, 0.30],
+      "target": [0.45, 0.0, 0.045],
+      "fovy_deg": 44.0,
+      "width": 480,
+      "height": 270
+    },
+    "wrist": {
+      "width": 480,
+      "height": 270
+    }
+  },
+  "expert": {
+    "open_qpos": 0.035,
+    "grasp_frac": 0.27,
+    "grasp_center_z_offset_from_tip_m": 0.0325,
+    "approach_clearance_m": 0.055,
+    "extract_lift_m": 0.052,
+    "transport_tip_z_m": 0.068,
+    "preinsert_tip_z_m": 0.044,
+    "enter_bore_tip_z_m": 0.032,
+    "insert_target_tip_z_m": 0.0125,
+    "retract_lift_m": 0.075
+  },
+  "success": {
+    "radial_clearance_m": 0.0010,
+    "strict_radial_clearance_m": 0.0005,
+    "seating_tolerance_m": 0.0020,
+    "max_tilt_rad": 0.10,
+    "min_gripper_qpos_m": 0.020,
+    "min_tcp_above_head_m": 0.030
+  }
+}

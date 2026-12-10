@@ -1,0 +1,55 @@
+{
+  "schema": "insert_plug_uipc_assets_v1",
+  "bolt": {
+    "vertices": 148,
+    "tets": 360,
+    "surface_triangles": 288,
+    "bbox_min_m": [
+      -0.013856406211853026,
+      -0.011999999784621225,
+      0.0
+    ],
+    "bbox_max_m": [
+      0.013856406211853025,
+      0.011999999784621221,
+      0.048
+    ],
+    "volume_m3": 1.1300816717739183e-05,
+    "mass_kg_at_density": 0.00022601633435478366
+  },
+  "holder": {
+    "vertices": 146,
+    "tets": 360,
+    "surface_triangles": 288,
+    "bbox_min_m": [
+      -0.012500000000000002,
+      -0.012500000000000002,
+      0.0
+    ],
+    "bbox_max_m": [
+      0.012500000000000002,
+      0.012500000000000002,
+      0.04
+    ],
+    "volume_m3": 2.1279816384174398e-05,
+    "bore_radius_m": 0.0058,
+    "bore_verified_open": true
+  },
+  "files": {
+    "bolt.usda": {
+      "path": "/public/home/sunyihan/Retacflow/insert_plug_isaac/assets/bolt.usda",
+      "sha256": "9c171a3e927744c7df3354c3205fafc0aea8935c6c1f0f2ffb9ea7ba00625358",
+      "bytes": 30358
+    },
+    "holder_source.usda": {
+      "path": "/public/home/sunyihan/Retacflow/insert_plug_isaac/assets/holder_source.usda",
+      "sha256": "46439017943f9bc6efa5873a52edc74f2a6e43ab41e18ee00bcfbfd2785ffb2b",
+      "bytes": 29249
+    },
+    "holder_target.usda": {
+      "path": "/public/home/sunyihan/Retacflow/insert_plug_isaac/assets/holder_target.usda",
+      "sha256": "89640dcff60383b4acb6ae6fe377738922ce33179280dead7a9d117e69361357",
+      "bytes": 29249
+    }
+  }
+}
