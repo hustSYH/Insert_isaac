@@ -28,6 +28,7 @@ from isaaclab.assets import RigidObjectCfg
 from isaaclab.utils import configclass
 from tacex_uipc import UipcObjectCfg
 
+from contact_wrench import UIPCContactWrench
 from layouts import sample_layout
 
 
@@ -233,6 +234,21 @@ class InsertPlugTask(BaseTask):
         self.tactile_stats = {
             "left_tactile": {"max_rgb_diff": 0.0, "max_depth_delta_mm": 0.0, "samples": 0},
             "right_tactile": {"max_rgb_diff": 0.0, "max_depth_delta_mm": 0.0, "samples": 0},
+        }
+        self._wrench_reader = None
+        self.last_wrench = {
+            "left_tactile": np.zeros(6, dtype=np.float32),
+            "right_tactile": np.zeros(6, dtype=np.float32),
+            "ee_wrench_6d": np.zeros(6, dtype=np.float32),
+            "ee_wrench_world_6d": np.zeros(6, dtype=np.float32),
+        }
+        self.wrench_stats = {
+            "left_max_force_n": 0.0,
+            "right_max_force_n": 0.0,
+            "ee_max_force_n": 0.0,
+            "ee_max_fz_world_n": 0.0,
+            "ee_max_torque_nm": 0.0,
+            "samples": 0,
         }
         self.delay(24, is_save=False)
         self.episode_start_step = self.step_count
@@ -551,10 +567,62 @@ class InsertPlugTask(BaseTask):
                 self.tactile_stats[side]["max_depth_delta_mm"] = max(self.tactile_stats[side]["max_depth_delta_mm"], dd)
             self.tactile_stats[side]["samples"] += 1
 
+    def _init_wrench_state(self) -> None:
+        self._wrench_reader = None
+        self.last_wrench = {
+            "left_tactile": np.zeros(6, dtype=np.float32),
+            "right_tactile": np.zeros(6, dtype=np.float32),
+            "ee_wrench_6d": np.zeros(6, dtype=np.float32),
+            "ee_wrench_world_6d": np.zeros(6, dtype=np.float32),
+        }
+        self.wrench_stats = {
+            "left_max_force_n": 0.0,
+            "right_max_force_n": 0.0,
+            "ee_max_force_n": 0.0,
+            "ee_max_fz_world_n": 0.0,
+            "ee_max_torque_nm": 0.0,
+            "samples": 0,
+        }
+
+    def _read_contact_wrench(self) -> dict[str, np.ndarray]:
+        if not hasattr(self, "wrench_stats"):
+            self._init_wrench_state()
+        if getattr(self, "_wrench_reader", None) is None:
+            self._wrench_reader = UIPCContactWrench(self)
+        w = self._wrench_reader.read()
+        self.last_wrench = w
+        if "left_tactile" in w:
+            self.wrench_stats["left_max_force_n"] = max(
+                self.wrench_stats["left_max_force_n"], float(np.linalg.norm(w["left_tactile"][:3]))
+            )
+        if "right_tactile" in w:
+            self.wrench_stats["right_max_force_n"] = max(
+                self.wrench_stats["right_max_force_n"], float(np.linalg.norm(w["right_tactile"][:3]))
+            )
+        ee_w = w["ee_wrench_world_6d"]
+        self.wrench_stats["ee_max_force_n"] = max(
+            self.wrench_stats["ee_max_force_n"], float(np.linalg.norm(ee_w[:3]))
+        )
+        self.wrench_stats["ee_max_fz_world_n"] = max(
+            self.wrench_stats["ee_max_fz_world_n"], float(abs(ee_w[2]))
+        )
+        self.wrench_stats["ee_max_torque_nm"] = max(
+            self.wrench_stats["ee_max_torque_nm"], float(np.linalg.norm(ee_w[3:6]))
+        )
+        self.wrench_stats["samples"] += 1
+        return w
+
     def _get_observations(self):
         obs = super()._get_observations()
         if hasattr(self, "bolt"):
             self._update_tactile_telemetry(obs)
+            w = self._read_contact_wrench()
+            for side in ("left_tactile", "right_tactile"):
+                if side in obs.get("tactile", {}) and side in w:
+                    obs["tactile"][side]["wrench_6d"] = w[side]
+            if "embodiment" in obs:
+                obs["embodiment"]["ee_wrench_6d"] = w["ee_wrench_6d"]
+                obs["embodiment"]["ee_wrench_world_6d"] = w["ee_wrench_world_6d"]
             m = self.compute_metrics()
             obs["task"] = {
                 "time_s": float(self.elapsed()),
@@ -587,6 +655,7 @@ class InsertPlugTask(BaseTask):
                 canvas[285:525, 20 + i * 330 : 340 + i * 330] = cv2.resize(trgb, (320, 240))
                 cv2.putText(canvas, side, (25 + i * 330, 280), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (235, 235, 235), 1)
         m = self.compute_metrics() if hasattr(self, "bolt") else {}
+        ee_w = getattr(self, "last_wrench", {}).get("ee_wrench_world_6d", np.zeros(6, dtype=np.float32))
         lines = [
             "insert_plug (Isaac+TacEx)",
             f"phase: {self.phase}",
@@ -595,8 +664,9 @@ class InsertPlugTask(BaseTask):
             f"depth: {m.get('insertion_depth_mm', -1):.2f} mm",
             f"seat:  {m.get('seating_error_mm', -1):.2f} mm",
             f"tilt:  {m.get('tilt_deg', -1):.2f} deg",
+            f"F_ee:  [{ee_w[0]:+.2f},{ee_w[1]:+.2f},{ee_w[2]:+.2f}]N",
             f"succ:  {m.get('success', False)}",
         ]
         for k, text in enumerate(lines):
-            cv2.putText(canvas, text, (690, 310 + k * 28), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (235, 235, 235), 1)
+            cv2.putText(canvas, text, (690, 298 + k * 25), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (235, 235, 235), 1)
         return torch.from_numpy(canvas)

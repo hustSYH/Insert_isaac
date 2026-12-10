@@ -95,6 +95,8 @@ python -u baselines/prepare_dataset.py \
   - `obs["observation"]["wrist"]["rgb"]`：腕部相机 RGB 张量
   - `obs["tactile"]["left_tactile"]["rgb_marker"]` / `["right_tactile"]["rgb_marker"]`：双指 GelSight Mini 触觉形变图
   - `obs["tactile"]["left_tactile"]["marker"]` / `["right_tactile"]["marker"]`：64 点二维 marker 位移 `(2, 64, 2)`
+  - `obs["tactile"]["left_tactile"]["wrench_6d"]` / `["right_tactile"]["wrench_6d"]`：底层 libuipc 物理求解器真实双指 6D 接触力/力矩 `[Fx, Fy, Fz, Tx, Ty, Tz]`（`N / N·m`，非图像代理）
+  - `obs["embodiment"]["ee_wrench_6d"]` / `["ee_wrench_world_6d"]`：合成到末端 TCP / 世界系的真实 6 维腕部末端力/力矩（夹持对称内力自动抵消，直接反映孔沿碰撞、卡滞弯矩与轴向插拔阻力）
   - `obs["embodiment"]["joint"][:8]`：Franka 7 轴关节角 + 夹爪开合（米，`0.0 ~ 0.039`）
 - **控制频率**：30 Hz 控制（每控制步内插执行 4 个 120 Hz 物理子步，通过 `task.in_pre_move = (sub < 4)` 每 30 Hz 仅渲染一次，提速 ~3 倍）。
 - **统一 45 条评测集**：`eval_index = 0..14`（`eval_id`）、`15..29`（`eval_ood_interp`）、`30..44`（`eval_ood_extrap`），输出四阶段漏斗指标 `Grasp → Extract → Enter-Bore → Seated (r_err < 1.0 mm)` 与 `Strict Success (0.5 mm)`。

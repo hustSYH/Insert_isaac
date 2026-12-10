@@ -102,6 +102,7 @@ def main() -> None:
             saved_frames=int(getattr(task, "save_count", 0)),
             metrics=metrics,
             tactile_stats=task.tactile_stats,
+            wrench_stats=task.wrench_stats,
             phases=task.phases,
         )
     except Exception:

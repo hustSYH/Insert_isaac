@@ -504,5 +504,37 @@ class TestInsertPlugTaskRecoveryDispatch(unittest.TestCase):
                     sys.modules[k] = v
 
 
+class TestUIPCContactWrenchPhysics(unittest.TestCase):
+    def test_bilateral_pinch_cancels_and_external_rim_load_preserved(self):
+        from contact_wrench import combine_ee_wrench, reduce_wrench
+
+        dt = 1.0 / 120.0
+        # Left gel at y=-0.012 receives +5N pinch in +Y and +3N upward rim push in +Z.
+        # Right gel at y=+0.012 receives -5N pinch in -Y and +3N upward rim push in +Z.
+        pts_l = np.array([[0.45, 0.07 - 0.012, 0.06]], dtype=np.float64)
+        pts_r = np.array([[0.45, 0.07 + 0.012, 0.06]], dtype=np.float64)
+        f_l = np.array([[0.0, +5.0, +3.0]], dtype=np.float64)
+        f_r = np.array([[0.0, -5.0, +3.0]], dtype=np.float64)
+
+        # IPC gradient = -F * dt^2
+        grad = np.vstack((-f_l * dt * dt, -f_r * dt * dt))
+        idx = np.array([100, 200], dtype=np.int64)
+        eye4 = np.eye(4, dtype=np.float64)
+        eye4[:3, 3] = [0.45, 0.07, 0.06]
+
+        wl = reduce_wrench(idx, grad, vertex_offset=100, positions_world=pts_l, frame_world=eye4, dt=dt)
+        wr = reduce_wrench(idx, grad, vertex_offset=200, positions_world=pts_r, frame_world=eye4, dt=dt)
+        self.assertAlmostEqual(float(wl[1]), +5.0, places=4)
+        self.assertAlmostEqual(float(wr[1]), -5.0, places=4)
+        self.assertAlmostEqual(float(wl[2]), +3.0, places=4)
+
+        ee_local, ee_world = combine_ee_wrench([pts_l, pts_r], [f_l, f_r], tcp_frame_world=eye4)
+        # Internal pinch (+5N vs -5N) cancels completely; external +6N vertical rim load preserved!
+        self.assertAlmostEqual(float(ee_world[0]), 0.0, places=4)
+        self.assertAlmostEqual(float(ee_world[1]), 0.0, places=4)
+        self.assertAlmostEqual(float(ee_world[2]), 6.0, places=4)
+        np.testing.assert_allclose(ee_local, ee_world, atol=1e-5)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
